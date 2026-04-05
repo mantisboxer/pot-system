@@ -1,0 +1,6 @@
+.env
+potdb.dump.sql
+*.ppk
+*.key
+.ssh/
+data/

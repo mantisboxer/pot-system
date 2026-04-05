@@ -1,0 +1,58 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "5432:5432"
+
+  api:
+    build:
+      context: ./api
+    environment:
+      PORT: ${API_PORT}
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    depends_on:
+      - db
+    ports:
+      - "3000:3000"
+
+  ui:
+    build:
+      context: ./ui
+    depends_on:
+      - api
+    ports:
+      - "${UI_PORT}:80"
+
+  ingest-worker:
+    build: ./ingest-worker
+    depends_on:
+      - api
+    environment:
+      INGEST_SOURCE_DIR: /data
+      INGEST_API_BASE: http://api:3000
+      MO_ENRICHMENT_RETENTION_DAYS: "5"
+    volumes:
+      - /opt/pot-system/data:/data:ro
+
+  metabase:
+    image: metabase/metabase:latest
+    ports:
+      - "3001:3000"
+    restart: unless-stopped
+    environment:
+      MB_DB_FILE: /metabase-data/metabase.db
+    volumes:
+      - metabase-data:/metabase-data
+    depends_on:
+      - db
+
+volumes:
+  pgdata:
+  metabase-data:

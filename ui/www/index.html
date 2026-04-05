@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>POT Tracker</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <style>
+    :root{
+      --ok:#0a7a0a;
+      --err:#b00020;
+      --warn:#b26a00;
+      --bg:#f6f7f9;
+      --card:#ffffff;
+      --border:#e5e7eb;
+      --text:#111827;
+      --muted:#6b7280;
+    }
+
+    body{
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    h1{
+      margin: 0 0 12px;
+      font-size: 28px;
+      letter-spacing: .2px;
+    }
+
+    .card{
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 8px 20px rgba(0,0,0,.04);
+    }
+
+    .row{
+      display:flex;
+      gap: 12px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+
+    .label{
+      font-size: 16px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .pill{
+      display:inline-block;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background:#eef2ff;
+      border: 1px solid #dbeafe;
+      font-weight: 900;
+      font-size: 18px;
+    }
+
+    #scan{
+      font-size: 36px;
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 2px solid #cbd5e1;
+      outline: none;
+    }
+    #scan:focus{
+      border-color:#60a5fa;
+      box-shadow: 0 0 0 4px rgba(96,165,250,.2);
+    }
+
+    /* STATUS BANNER */
+    #statusBanner{
+      border-radius: 18px;
+      padding: 16px;
+      border: 2px solid var(--border);
+      background: #fff;
+    }
+    #statusBanner.ok{
+      border-color: rgba(10,122,10,.35);
+      background: rgba(10,122,10,.08);
+    }
+    #statusBanner.err{
+      border-color: rgba(176,0,32,.35);
+      background: rgba(176,0,32,.08);
+    }
+    #statusBanner.warn{
+      border-color: rgba(178,106,0,.35);
+      background: rgba(178,106,0,.10);
+    }
+
+    #status{
+      font-size: 32px;
+      font-weight: 900;
+      line-height: 1.15;
+    }
+
+    #statusDetail{
+      margin-top: 6px;
+      font-size: 15px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    /* HISTORY */
+    .historyTitle{
+      font-size: 18px;
+      font-weight: 900;
+      margin-bottom: 8px;
+    }
+
+    #history{
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 8px;
+    }
+
+    .histItem{
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 14px;
+      padding: 10px 12px;
+      display:flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .histLeft{
+      display:flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .histMain{
+      font-weight: 900;
+      font-size: 16px;
+    }
+
+    .histSub{
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .badge{
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-weight: 900;
+      font-size: 13px;
+      border: 1px solid var(--border);
+      background: #f3f4f6;
+      white-space: nowrap;
+    }
+    .badge.ok{ color: var(--ok); }
+    .badge.warn{ color: var(--warn); }
+    .badge.err{ color: var(--err); }
+
+    /* UPDATE MODE */
+    #updateToggle{
+      font-size: 16px;
+      font-weight: 800;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+    }
+
+    /* COMPLETE PROMPT */
+    #completePrompt{
+      display:none;
+    }
+    #completePromptTitle{
+      font-size: 22px;
+      font-weight: 900;
+    }
+    #completePromptActions button{
+      font-size: 18px;
+      font-weight: 800;
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .muted{ color: var(--muted); }
+  </style>
+</head>
+
+<body>
+  <h1>Pot Tracker</h1>
+
+  <!-- Mode + active location -->
+  <div class="card">
+    <div class="row">
+      <button id="updateToggle" type="button">UPDATE MODE: OFF</button>
+      <div class="label">Active Location</div>
+      <div class="pill" id="activeLocation">NONE</div>
+    </div>
+    <div class="muted" style="margin-top:6px;">
+      SCAN mode: Location → LPNs.  
+      UPDATE mode: LPN → Qty (auto‑start / auto‑resume).
+    </div>
+  </div>
+
+  <!-- Scan input -->
+  <div class="card">
+    <div class="label" style="margin-bottom:8px;">Scan Input</div>
+    <input
+      id="scan"
+      autofocus
+      autocomplete="off"
+      placeholder="SCAN HERE (TAB or ENTER suffix)"
+    />
+  </div>
+
+  <!-- Status banner -->
+  <div class="card warn" id="statusBanner">
+    <div id="status">Ready</div>
+    <div id="statusDetail">Waiting for scans…</div>
+  </div>
+
+  <!-- Registration helper -->
+  <div class="card" id="registerCard">
+    <div class="label">
+      Registering LPN: <span id="regLpn"></span>
+    </div>
+    <div id="regStatus" class="muted" style="margin-top:6px;"></div>
+  </div>
+
+  <!-- Completion prompt -->
+  <div class="card" id="completePrompt">
+    <div id="completePromptTitle">Pot complete?</div>
+    <div id="completePromptDetail" class="muted" style="margin-top:6px;"></div>
+    <div class="row" id="completePromptActions" style="margin-top:12px;">
+      <button id="completeYes" type="button">YES — COMPLETE POT</button>
+      <button id="completeNo" type="button">NO — KEEP WORKING</button>
+    </div>
+  </div>
+
+  <!-- History -->
+  <div class="card">
+    <div class="historyTitle">Last 5 actions</div>
+    <ul id="history"></ul>
+  </div>
+
+  <!-- Script -->
+  <script src="/app.js"></script>
+</body>
+</html>

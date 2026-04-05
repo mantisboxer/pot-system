@@ -1,0 +1,9 @@
+services:
+  do-sync:
+    build: .
+    environment:
+      DO_HOST: "104.248.11.105"
+    volumes:
+      - "C:/Users/marlo/OneDrive - streamliners.us/ASC261 - Rapid Output Improvement - Phase 1 - Documents/General/05 Project Workstreams/07 Schedule Adherence/Refreshed files:/source:ro"
+      - "C:/Users/marlo/.ssh:/root/.ssh:ro"
+    command: ["bash", "/sync/sync.sh"]
