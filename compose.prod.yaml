@@ -1,0 +1,7 @@
+services:
+  api:
+    image: ghcr.io/mantisboxer/pot-system-api:latest
+  ui:
+    image: ghcr.io/mantisboxer/pot-system-ui:latest
+  ingest-worker:
+    image: ghcr.io/mantisboxer/pot-system-ingest-worker:latest

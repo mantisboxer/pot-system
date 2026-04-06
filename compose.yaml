@@ -35,11 +35,11 @@ services:
     depends_on:
       - api
     environment:
-      INGEST_SOURCE_DIR: /data
+      INGEST_ROOT_DIR: /data
       INGEST_API_BASE: http://api:3000
-      MO_ENRICHMENT_RETENTION_DAYS: "5"
+      INGEST_FILE_GLOB_STRICT: "true"
     volumes:
-      - /opt/pot-system/data:/data:ro
+      - ${HOST_DATA_DIR}:/data
 
   metabase:
     image: metabase/metabase:latest

@@ -1,3 +1,4 @@
 pandas
-pyxlsb
+pyxlsb>=1.0.10
 requests
+openpyxl>=3.1

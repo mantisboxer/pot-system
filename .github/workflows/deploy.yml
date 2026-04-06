@@ -1,0 +1,25 @@
+name: Deploy to Droplet
+
+on:
+  workflow_run:
+    workflows: ["Build and Push Images to GHCR"]
+    types:
+      - completed
+
+jobs:
+  deploy:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: SSH and deploy
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.DO_HOST }}
+          username: ${{ secrets.DO_USER }}
+          key: ${{ secrets.DO_SSH_KEY }}
+          script: |
+            set -e
+            cd /opt/pot-system
+            docker compose -f compose.yaml -f compose.prod.yaml pull api ui ingest-worker
+            docker compose -f compose.yaml -f compose.prod.yaml up -d --remove-orphans
+            docker image prune -f

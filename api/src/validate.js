@@ -42,6 +42,17 @@ function asIntInRange(v, min, max, label) {
   return n;
 }
 
+// Helper: determine whether this is QC-Scale
+function isQcScale(parsed, payload) {
+  // Primary signal: device type set by the QC UI
+  if (String(parsed.device_type || "").toUpperCase() === "QC_SCALE") return true;
+
+  // Secondary optional signal: payload marker
+  if (payload && payload.qc_scale === true) return true;
+
+  return false;
+}
+
 // ---------- Main validator ----------
 function validateEvent(input) {
   let parsed;
@@ -83,41 +94,59 @@ function validateEvent(input) {
   }
 
   if (parsed.event_type === "REGISTER") {
+    // HARD RULE: MO required for registration
     if (!parsed.mo) {
       logFail("REGISTER requires mo", input);
       throw new Error("REGISTER requires mo");
     }
+    // HARD RULE: location required (QC routes set this, SCAN mode sets via location scans)
     if (!parsed.location) {
       logFail("REGISTER requires location", input);
       throw new Error("REGISTER requires location");
     }
-    // qty is NOT required on REGISTER (cycle count / weighing later)
+    // qty is NOT required on REGISTER (initial qty may be set later via PROGRESS)
   }
 
   if (parsed.event_type === "PROGRESS") {
-    // We support two uses:
-    //  - set initial_qty after registration: { initial_qty: X, delta_qty: 0 }
-    //  - normal work increment: { delta_qty: X }
+    // Two uses:
+    //  - initialize initial_qty: { initial_qty: X, delta_qty: 0 }
+    //  - normal progress: { delta_qty: X }
     const hasInitial = payload.initial_qty != null;
     const hasDelta = payload.delta_qty != null;
 
-    if (!hasInitial && !hasDelta) {
-      logFail("PROGRESS requires event_payload.delta_qty and/or initial_qty", input);
-      throw new Error("PROGRESS requires event_payload.delta_qty and/or initial_qty");
+    if (!hasInitial && !hasDelta && payload.scrap_qty == null) {
+      logFail("PROGRESS requires event_payload.delta_qty and/or initial_qty (or scrap_qty)", input);
+      throw new Error("PROGRESS requires event_payload.delta_qty and/or initial_qty (or scrap_qty)");
     }
 
+    const qc = isQcScale(parsed, payload);
+
+    // Quantity ranges:
+    // - QC initial_qty can be up to 6 digits (0–999999)
+    // - Normal delta/scrap remain 5 digits (0–99999)
+    const INIT_MAX = qc ? 999999 : 99999;
+    const DELTA_MAX = 99999;
+    const SCRAP_MAX = 99999;
+
     if (hasInitial) {
-      payload.initial_qty = asIntInRange(payload.initial_qty, 0, 99999, "initial_qty");
+      payload.initial_qty = asIntInRange(payload.initial_qty, 0, INIT_MAX, "initial_qty");
     }
 
     if (hasDelta) {
-      payload.delta_qty = asIntInRange(payload.delta_qty, 0, 99999, "delta_qty");
+      payload.delta_qty = asIntInRange(payload.delta_qty, 0, DELTA_MAX, "delta_qty");
     } else {
       payload.delta_qty = 0;
     }
 
+    // HARD RULE: If initial_qty is present, delta_qty must be 0
+    // This ensures "initial quantity capture" does NOT count as completed work.
+    if (hasInitial && payload.delta_qty !== 0) {
+      logFail("PROGRESS initial_qty requires delta_qty = 0", input);
+      throw new Error("PROGRESS initial_qty requires delta_qty = 0");
+    }
+
     if (payload.scrap_qty != null) {
-      payload.scrap_qty = asIntInRange(payload.scrap_qty, 0, 99999, "scrap_qty");
+      payload.scrap_qty = asIntInRange(payload.scrap_qty, 0, SCRAP_MAX, "scrap_qty");
     }
   }
 
@@ -132,12 +161,11 @@ function validateEvent(input) {
   }
 
   if (parsed.event_type === "COMPLETE") {
-    // optional completion_reason
     if (payload.completion_reason != null) payload.completion_reason = String(payload.completion_reason);
   }
 
-  // HARD RULE (you requested earlier): never allow MO reassignment in updates
-  // We enforce by not having any update event that modifies mo; REGISTER is one-time elsewhere.
+  // NOTE: "initial_qty can only be set once" is best enforced server-side
+  // (requires DB/state lookup), not in this pure payload validator.
 
   return { ...parsed, event_payload: payload };
 }

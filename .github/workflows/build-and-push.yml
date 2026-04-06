@@ -1,0 +1,39 @@
+name: Build and Push Images to GHCR
+
+on:
+  push:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # docker/login-action is the standard action for registry auth [2](https://github.com/docker/login-action)
+
+      - name: Build & Push API
+        run: |
+          docker build -t ghcr.io/${{ github.repository_owner }}/pot-system-api:latest ./api
+          docker push ghcr.io/${{ github.repository_owner }}/pot-system-api:latest
+
+      - name: Build & Push UI
+        run: |
+          docker build -t ghcr.io/${{ github.repository_owner }}/pot-system-ui:latest ./ui
+          docker push ghcr.io/${{ github.repository_owner }}/pot-system-ui:latest
+
+      - name: Build & Push Ingest Worker
+        run: |
+          docker build -t ghcr.io/${{ github.repository_owner }}/pot-system-ingest-worker:latest ./ingest-worker
+          docker push ghcr.io/${{ github.repository_owner }}/pot-system-ingest-worker:latest

@@ -224,7 +224,27 @@
       placeholder="SCAN HERE (TAB or ENTER suffix)"
     />
   </div>
+<div id="updatePanel" style="display:none; margin-top:12px; padding:12px; border:1px solid #ddd; border-radius:12px;">
+  <label>Status</label>
+  <select id="updStatus">
+    <option>Running</option>
+    <option>Setup</option>
+    <option>No Stock</option>
+    <option>Maintenance</option>
+    <option>Down</option>
+  </select>
 
+  <label style="display:block; margin-top:8px;">Note</label>
+  <input id="updNotes" type="text" style="width:100%;" />
+
+  <label style="display:block; margin-top:8px;">Good quantity</label>
+  <input id="updGood" type="number" min="0" style="width:100%;" />
+
+  <label style="display:block; margin-top:8px;">Scrap quantity</label>
+  <input id="updScrap" type="number" min="0" style="width:100%;" />
+
+  <button id="updDone" style="margin-top:12px; width:100%;">Done</button>
+</div>
   <!-- Status banner -->
   <div class="card warn" id="statusBanner">
     <div id="status">Ready</div>
